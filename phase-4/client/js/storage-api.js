@@ -138,13 +138,31 @@ async function request(path, options = {}) {
   }
 
   if (res.status === 401) {
+    const body = await res.json().catch(() => ({}));
+    // En login/registro, un 401 es un error de credenciales (o cuenta
+    // inexistente), no una sesion caducada: no mostrar "sesion expirada".
+    if (path.startsWith('/auth/')) {
+      const authErr = new Error(body.error || 'Correo o contraseña incorrectos.');
+      authErr.code = body.code;
+      throw authErr;
+    }
     clearAuth();
-    throw new Error('Sesión expirada. Inicia sesión nuevamente.');
+    // Si el servidor indica que el usuario ya no existe (DB efimera reiniciada),
+    // conservar ese mensaje explicativo en lugar del generico de expiracion.
+    const err = new Error(
+      body.code === 'USER_NOT_FOUND'
+        ? body.error
+        : 'Sesión expirada. Inicia sesión nuevamente.'
+    );
+    err.code = body.code;
+    throw err;
   }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || `Error ${res.status}`);
+    const error = new Error(err.error || `Error ${res.status}`);
+    error.code = err.code;
+    throw error;
   }
 
   const ct = res.headers.get('content-type') || '';

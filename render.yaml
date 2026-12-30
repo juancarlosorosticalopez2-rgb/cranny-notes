@@ -5,7 +5,14 @@ services:
     dockerfilePath: ./phase-4/Dockerfile
     dockerContext: ./phase-4
     plan: free
+    autoDeploy: true
     healthCheckPath: /api/health
+    # Persistencia real (cuentas, SQLite y adjuntos entre despliegues):
+    # requiere un plan Starter de pago. Al activarlo, descomenta:
+    # disk:
+    #   name: cranny-data
+    #   mountPath: /app/server/data
+    #   sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production

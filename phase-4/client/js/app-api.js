@@ -2476,7 +2476,12 @@ function bindEvents() {
       await loadAllData();
       toast('Sesión iniciada correctamente', 'success');
     } catch (err) {
-      els.authError.textContent = err.message || 'No se pudo autenticar';
+      let message = err.message || 'No se pudo autenticar';
+      if (state.authMode === 'login' && /credenciales|incorrect|no existe|requeridos/i.test(message)) {
+        message +=
+          ' Si el servidor gratuito se reinició, la cuenta anterior ya no existe: cambia a “Crear cuenta” usando el mismo correo y una contraseña nueva.';
+      }
+      els.authError.textContent = message;
       els.authError.hidden = false;
     }
   });
@@ -2564,7 +2569,9 @@ function init() {
   applyPrefs();
   initResizer();
   bindEvents();
-  loadAllData();
+  // Si una sesion guardada resulta huerfana (401), request() limpia el token;
+  // al terminar la carga sincronizamos el menu de usuario con ese estado.
+  loadAllData().finally(() => updateAuthUI());
 }
 
 init();
