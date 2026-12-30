@@ -1,0 +1,20 @@
+{
+  "name": "CrannyNotes — Notas privadas",
+  "short_name": "CrannyNotes Notas",
+  "description": "Tu espacio privado para notas, ideas y recuerdos.",
+  "start_url": "/phase-1/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#226e93",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "es",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "https://www.gstatic.com/images/branding/productlogos/sites_2026/v3/ico/sites_2026_64dp.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+services:
+  cranny:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cranny-app
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DB_PATH=/app/server/data/cranny.db
+      - UPLOAD_DIR=/app/server/data/uploads
+      - JWT_SECRET=${JWT_SECRET:-cambiar_esta_clave_en_produccion_por_algo_largo}
+      - JWT_EXPIRES=7d
+    volumes:
+      - cranny_data:/app/server/data
+
+volumes:
+  cranny_data:

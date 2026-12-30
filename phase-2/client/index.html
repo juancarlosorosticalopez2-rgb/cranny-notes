@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrannyNotes — Notas privadas</title>
+  <meta name="description" content="Tu espacio privado para notas, ideas y recuerdos. Seguro, sencillo y siempre contigo." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="manifest" href="../manifest.json" />
+  <meta name="theme-color" content="#226e93" />
+</head>
+<body>
+
+  <!-- ===== PANTALLA DE AUTENTICACIÓN ===== -->
+  <div id="auth-screen" hidden>
+    <div class="auth-panel container">
+      <div class="auth-card">
+        <div class="brand" style="margin-bottom: 24px; text-decoration: none;">
+          <span class="brand-mark">V</span>
+          <span class="brand-name">CrannyNotes</span>
+          <span class="brand-sub">Notas privadas</span>
+        </div>
+
+        <!-- Login -->
+        <form id="loginForm">
+          <h2>Iniciar sesión</h2>
+          <p>Accede a tu espacio privado de notas.</p>
+
+          <div class="form-group">
+            <label for="loginEmail" class="form-label">Correo electrónico</label>
+            <input type="email" id="loginEmail" name="email" class="form-input" placeholder="tú@ejemplo.com" required autocomplete="email" />
+          </div>
+
+          <div class="form-group">
+            <label for="loginPassword" class="form-label">Contraseña</label>
+            <input type="password" id="loginPassword" name="password" class="form-input" placeholder="••••••••" required autocomplete="current-password" />
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Iniciar sesión</button>
+        </form>
+
+        <div class="auth-divider">o</div>
+
+        <!-- Registro -->
+        <form id="registerForm" hidden>
+          <h2>Crear cuenta</h2>
+          <p>Regístrate para comenzar a guardar tus notas privadas.</p>
+
+          <div class="form-group">
+            <label for="registerEmail" class="form-label">Correo electrónico</label>
+            <input type="email" id="registerEmail" name="email" class="form-input" placeholder="tú@ejemplo.com" required autocomplete="email" />
+          </div>
+
+          <div class="form-group">
+            <label for="registerPassword" class="form-label">Contraseña</label>
+            <input type="password" id="registerPassword" name="password" class="form-input" placeholder="••••••••" minlength="6" required autocomplete="new-password" />
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Crear cuenta</button>
+        </form>
+
+        <p id="authMessage" style="font-size: 13px; margin-top: 16px; min-height: 20px;"></p>
+
+        <div class="auth-switch">
+          ¿No tienes cuenta? <a href="#" id="btnShowRegister">Regístrate</a>
+        </div>
+        <div class="auth-switch" style="margin-top: 10px;">
+          ¿Ya tienes cuenta? <a href="#" id="btnShowLogin">Inicia sesión</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== APLICACIÓN (se muestra tras autenticar) ===== -->
+  <div id="app-screen" hidden>
+
+    <!-- Barra de navegación superior -->
+    <header class="navbar">
+      <div class="navbar-inner container">
+        <a href="#" class="brand" aria-label="CrannyNotes — Notas privadas (inicio)">
+          <span class="brand-mark">V</span>
+          <span class="brand-name">CrannyNotes</span>
+          <span class="brand-sub">Notas privadas</span>
+        </a>
+
+        <div class="navbar-actions">
+          <span class="navbar-user" id="userEmail" style="font-size:13px; color:var(--color-text-muted); margin-right:10px;"></span>
+          <button class="btn btn-icon" id="btnTheme" title="Cambiar tema" aria-label="Cambiar tema">
+            <span class="theme-icon" id="themeIcon">🌙</span>
+          </button>
+          <button class="btn btn-icon" id="btnLogout" title="Cerrar sesión" aria-label="Cerrar sesión">
+            <span>🚪</span>
+          </button>
+          <button class="btn btn-primary" id="btnNewNote" title="Nueva nota">
+            <span>+ Nueva nota</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero / sección de bienvenida -->
+    <section class="hero" id="hero">
+      <div class="hero-inner container">
+        <div class="hero-text">
+          <h1 class="hero-title">Tus notas, siempre privadas.</h1>
+          <p class="hero-lead">
+            Un espacio seguro para tus ideas, tareas y recuerdos. Crea, organiza y accede a tus notas desde cualquier dispositivo.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-large" id="btnHeroNew">Crear mi primera nota</button>
+            <a href="#notas" class="btn btn-outline btn-large">Ver todas las notas</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel principal de notas -->
+    <main class="container" id="main">
+      <section class="notes-section" id="notas" aria-label="Mis notas">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title" id="sectionTitle">Mis notas</h2>
+            <p class="section-sub" id="sectionSub">Todas tus notas privadas, organizadas y listas para leer.</p>
+          </div>
+
+          <div class="search-bar">
+            <label for="searchNotes" class="sr-only">Buscar notas</label>
+            <input
+              type="search"
+              id="searchNotes"
+              placeholder="Buscar en tus notas…"
+              aria-label="Buscar notas"
+              autocomplete="off"
+            />
+            <button class="btn-icon" id="btnClearSearch" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+              <span>✕</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="notes-meta">
+          <span class="notes-count" id="notesCount">0 notas</span>
+          <div class="quick-filters" role="group" aria-label="Filtros rápidos">
+            <button class="chip active" data-filter="all" aria-pressed="true">Todas</button>
+            <button class="chip" data-filter="favorites" aria-pressed="false">Favoritas</button>
+            <button class="chip" data-filter="archived" aria-pressed="false">Archivadas</button>
+          </div>
+        </div>
+
+        <div class="notes-grid" id="notesGrid">
+          <!-- Las notas se inyectan aquí por JS -->
+        </div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-icon">📝</div>
+          <h3 class="empty-title" id="emptyTitle">Aún no hay notas</h3>
+          <p class="empty-desc" id="emptyDesc">Crea tu primera nota para comenzar a guardar tus ideas privadas.</p>
+          <button class="btn btn-primary" id="btnEmptyNew">Crear nota</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal: crear / editar nota -->
+    <dialog class="modal" id="noteModal">
+      <div class="modal-backdrop" id="modalBackdrop"></div>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h3 class="modal-title" id="modalTitle">Nueva nota</h3>
+          <button class="btn-icon" id="btnCloseModal" title="Cerrar" aria-label="Cerrar">
+            <span>✕</span>
+          </button>
+        </div>
+
+        <form id="noteForm">
+          <input type="hidden" id="noteId" />
+
+          <div class="form-group">
+            <label for="noteTitle" class="form-label">Título</label>
+            <input
+              type="text"
+              id="noteTitle"
+              name="title"
+              class="form-input"
+              placeholder="Título de la nota"
+              maxlength="200"
+              required
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="noteContent" class="form-label">Contenido</label>
+            <textarea
+              id="noteContent"
+              name="content"
+              class="form-textarea"
+              placeholder="Escribe aquí tu nota…"
+              rows="10"
+              required
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="noteFavorite" name="favorite" /> <span>Marcar como favorita</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="noteArchived" name="archived" /> <span>Archivar nota</span>
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-outline" id="btnCancelNote">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="btnDeleteNote" hidden>Eliminar nota</button>
+            <button type="submit" class="btn btn-primary">Guardar nota</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Toast de notificaciones -->
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+    <footer class="footer">
+      <div class="footer-inner container">
+        <div class="footer-brand">
+          <span class="brand-mark">V</span>
+          <strong>CrannyNotes — Notas privadas</strong>
+        </div>
+        <p class="footer-text">Plataforma privada de notas con autenticación y base de datos (Fase 2).</p>
+        <div class="footer-links">
+          <a href="#">Privacidad</a>
+          <a href="#">Términos</a>
+          <a href="#">Ayuda</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="js/app-api.js"></script>
+</body>
+</html>

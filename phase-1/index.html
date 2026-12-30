@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrannyNotes — Notas privadas</title>
+  <meta name="description" content="Tu espacio privado y cifrado para notas, ideas y recuerdos." />
+  <meta name="theme-color" content="#008837" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="manifest" href="manifest.json" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+
+    <!-- ==================== 3-PANE SPLIT WORKSPACE ==================== -->
+    <div class="workspace" id="workspace">
+
+      <!-- 1. LEFT NAVIGATION RAIL / SIDEBAR -->
+      <aside id="nav-pane" class="nav-pane theme-scope-navigationMenu collapsed" aria-label="Navegación principal">
+        <!-- Collapsed Rail Header -->
+        <div class="nav-collapsed-header">
+          <button class="icon-btn nav-toggle-btn" id="btnExpandNav" title="Expandir barra lateral" aria-label="Expandir barra lateral">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- Expanded Sidebar Header -->
+        <div class="nav-expanded-header">
+          <button class="brand-btn" id="btnBrandHome" title="CrannyNotes">
+            <span class="cranny-logo" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M6 6.5L12 18L18 6.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="brand-title">CrannyNotes</span>
+          </button>
+          <div class="nav-expanded-actions">
+            <button class="icon-btn" id="btnCollapseNav" title="Contraer barra lateral" aria-label="Contraer barra lateral">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h12"/><path d="M12 8l4 4-4 4"/><line x1="20" y1="5" x2="20" y2="19"/></svg>
+            </button>
+            <button class="profile-btn" id="btnUserMenu" title="Cuenta y ajustes" aria-label="Cuenta y ajustes" aria-haspopup="menu" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode Switcher: Inicio / Cuadernos / Etiquetas -->
+        <div class="nav-mode-tabs" role="tablist" aria-label="Vistas de navegación">
+          <button class="nav-mode-tab active" data-nav-mode="home" role="tab" aria-selected="true" title="Inicio">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+          </button>
+          <button class="nav-mode-tab" data-nav-mode="notebooks" role="tab" aria-selected="false" title="Cuadernos">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><line x1="9" y1="3" x2="9" y2="21"/><path d="M13 3v5l2-1.5L17 8V3"/></svg>
+          </button>
+          <button class="nav-mode-tab" data-nav-mode="tags" role="tab" aria-selected="false" title="Etiquetas">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/><line x1="10" y1="4" x2="8" y2="20"/><line x1="16" y1="4" x2="14" y2="20"/></svg>
+          </button>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <!-- Home Mode Content -->
+        <div class="nav-section-body" id="navHomeView">
+          <nav class="nav-menu-list" aria-label="Secciones">
+            <button class="nav-item active" data-section="notes" title="Notas">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </span>
+              <span class="nav-item-label">Notas</span>
+              <span class="nav-item-count" id="countNotes">0</span>
+            </button>
+
+            <button class="nav-item" data-section="favorites" title="Favoritos">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </span>
+              <span class="nav-item-label">Favoritos</span>
+              <span class="nav-item-count" id="countFavorites">0</span>
+            </button>
+
+            <button class="nav-item" data-section="reminders" title="Recordatorios">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </span>
+              <span class="nav-item-label">Recordatorios</span>
+              <span class="nav-item-count" id="countReminders">0</span>
+            </button>
+
+            <button class="nav-item" data-section="trash" title="Papelera">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              </span>
+              <span class="nav-item-label">Papelera</span>
+              <span class="nav-item-count" id="countTrash">0</span>
+            </button>
+
+            <button class="nav-item" data-section="archive" title="Archivar">
+              <span class="nav-item-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+              </span>
+              <span class="nav-item-label">Archivar</span>
+              <span class="nav-item-count" id="countArchive">0</span>
+            </button>
+          </nav>
+          <div class="nav-divider nav-expanded-only"></div>
+        </div>
+
+        <!-- Notebooks Mode Content -->
+        <div class="nav-section-body nav-expanded-only" id="navNotebooksView" hidden>
+          <div class="nav-sub-header">
+            <span class="nav-sub-title">Cuadernos</span>
+            <button class="icon-btn icon-btn-sm" id="btnAddNotebook" title="Añadir un cuaderno" aria-label="Añadir un cuaderno">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <div class="nav-sub-list" id="notebooksList"></div>
+          <div class="nav-sub-footer">
+            <input type="search" id="filterNotebooksInput" class="nav-filter-input" placeholder="Filtrar cuadernos..." autocomplete="off" />
+          </div>
+        </div>
+
+        <!-- Tags Mode Content -->
+        <div class="nav-section-body nav-expanded-only" id="navTagsView" hidden>
+          <div class="nav-sub-header">
+            <span class="nav-sub-title">Etiquetas</span>
+            <button class="icon-btn icon-btn-sm" id="btnAddTagSidebar" title="Nueva etiqueta" aria-label="Nueva etiqueta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <div class="nav-sub-list" id="tagsSidebarList"></div>
+          <div class="nav-sub-footer">
+            <input type="search" id="filterTagsInput" class="nav-filter-input" placeholder="Filtrar etiquetas..." autocomplete="off" />
+          </div>
+        </div>
+
+        <!-- Bottom CTA (Expanded only, matching reference) -->
+        <div class="nav-footer nav-expanded-only">
+          <button class="nav-cta-btn" id="btnNavSummary" title="Resumen y exportación de tus notas">
+            <span>🔒 CrannyNotes Privado</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Backdrop for mobile / narrow expanded sidebar -->
+      <div class="nav-overlay-backdrop" id="navOverlayBackdrop" hidden></div>
+
+      <!-- 2. MIDDLE NOTES LIST PANE -->
+      <section id="list-pane" class="list-pane theme-scope-list" aria-label="Lista de notas">
+        <!-- Search bar -->
+        <div class="search-container">
+          <button class="icon-btn mobile-nav-btn" id="btnMobileNav" title="Abrir menú" aria-label="Abrir menú">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="search-box">
+            <input
+              type="search"
+              id="searchNotes"
+              class="search-input"
+              placeholder="Buscar en Notas"
+              aria-label="Buscar en Notas"
+              autocomplete="off"
+            />
+            <button class="search-clear-btn" id="btnClearSearch" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Trash Banner (only shown in trash view) -->
+        <div class="trash-banner" id="trashBanner" hidden>
+          <span>Los elementos en la papelera se eliminan al vaciarla.</span>
+          <button class="text-danger-btn" id="btnEmptyTrash">Vaciar</button>
+        </div>
+
+        <!-- Active Filter Banner (only when viewing a specific tag or notebook) -->
+        <div class="filter-banner" id="filterBanner" hidden>
+          <span id="filterBannerLabel"></span>
+          <button class="icon-btn icon-btn-xs" id="btnClearFilterBanner" title="Quitar filtro" aria-label="Quitar filtro">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- Group Header & Controls -->
+        <div class="list-header-bar" id="listHeaderBar">
+          <span class="list-section-label" id="listSectionLabel">RECIENTE</span>
+          <div class="list-header-actions">
+            <button class="icon-btn icon-btn-sm" id="btnSortMenu" title="Ordenar y agrupar" aria-label="Ordenar y agrupar" aria-haspopup="menu" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 9h7"/><path d="M11 13h4"/><path d="M3 17l3 3 3-3"/><path d="M6 18V4"/></svg>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btnToggleCompact" title="Cambiar a vista compacta" aria-label="Cambiar a vista compacta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="4" y1="14" x2="20" y2="14"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Notes List Container -->
+        <div class="notes-list-scroll" id="notesList" role="list">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Empty State (CONSEJO card) -->
+        <div class="list-empty-state" id="listEmptyState" hidden>
+          <div class="tip-badge">
+            <span class="tip-icon" aria-hidden="true">i</span>
+            <span id="emptyTipTitle">CONSEJO</span>
+          </div>
+          <p class="tip-text" id="emptyTipText">
+            ¿Te toca desplazarte mucho para encontrar una nota concreta? Fíjala arriba desde las propiedades de la nota.
+          </p>
+          <button class="tip-action-btn" id="btnEmptyAddNote">
+            <span>Añadir una nota</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Resizable splitter between list and editor -->
+      <div class="pane-resizer" id="listResizer" role="separator" aria-orientation="vertical" aria-label="Redimensionar lista de notas"></div>
+
+      <!-- 3. RIGHT EDITOR PANE -->
+      <main id="editor-pane" class="editor-pane theme-scope-editor" aria-label="Editor de notas">
+        <!-- Top Tab & Action Bar (37px) -->
+        <div class="editor-action-bar theme-scope-titleBar">
+          <div class="action-bar-left">
+            <button class="add-note-fab" id="btnNewNote" title="Añadir una nota (Ctrl+Alt+N)" aria-label="Añadir una nota">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btnNavBack" title="Atrás" aria-label="Atrás" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btnNavForward" title="Adelante" aria-label="Adelante" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+
+          <div class="tabs-scroll" id="editorTabs" role="tablist" aria-label="Pestañas abiertas">
+            <!-- Tabs injected by JS -->
+          </div>
+
+          <button class="icon-btn icon-btn-sm new-tab-btn" id="btnNewTab" title="Pestaña nueva" aria-label="Pestaña nueva">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+          </button>
+
+          <div class="action-bar-right">
+            <button class="icon-btn icon-btn-sm" id="btnUndo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btnRedo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btnToc" title="Índice de contenidos" aria-label="Índice de contenidos">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btnFindInNote" title="Buscar en la nota (Ctrl+F)" aria-label="Buscar en la nota">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btnProperties" title="Propiedades" aria-label="Propiedades" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Find-in-Note inline bar -->
+        <div class="find-bar" id="findBar" hidden>
+          <input type="text" id="findInput" class="find-input" placeholder="Buscar en esta nota..." autocomplete="off" />
+          <span class="find-count" id="findCount">0/0</span>
+          <button class="icon-btn icon-btn-xs" id="btnFindNext" title="Siguiente">↓</button>
+          <button class="icon-btn icon-btn-xs" id="btnCloseFind" title="Cerrar">✕</button>
+        </div>
+
+        <!-- Formatting Toolbar (36px) -->
+        <div class="editor-toolbar theme-scope-editorToolbar" id="editorToolbar" role="toolbar" aria-label="Formato de texto">
+          <button class="toolbar-btn toolbar-insert-btn" id="btnInsertBlock" title="Insertar bloque" aria-label="Insertar bloque" aria-haspopup="menu" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+
+          <span class="toolbar-sep"></span>
+
+          <button class="toolbar-btn" data-cmd="bold" title="Negrita (Ctrl+B)" aria-label="Negrita"><strong>B</strong></button>
+          <button class="toolbar-btn" data-cmd="italic" title="Cursiva (Ctrl+I)" aria-label="Cursiva"><em>I</em></button>
+          <button class="toolbar-btn" data-cmd="underline" title="Subrayado (Ctrl+U)" aria-label="Subrayado"><span style="text-decoration:underline;text-underline-offset:2px;">U</span></button>
+          <button class="toolbar-btn" id="btnMoreFormat" title="Más opciones de formato" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="19" r="1.1" fill="currentColor"/></svg>
+          </button>
+
+          <span class="toolbar-sep"></span>
+
+          <div class="font-size-stepper" title="Tamaño de fuente">
+            <button class="stepper-btn" id="btnFontDec" aria-label="Reducir tamaño">−</button>
+            <span class="stepper-val" id="fontSizeVal">14px</span>
+            <button class="stepper-btn" id="btnFontInc" aria-label="Aumentar tamaño">+</button>
+          </div>
+
+          <span class="toolbar-sep"></span>
+
+          <select class="toolbar-select" id="blockStyleSelect" title="Estilo de párrafo" aria-label="Estilo de párrafo">
+            <option value="p">Párrafo</option>
+            <option value="h1">Título 1</option>
+            <option value="h2">Título 2</option>
+            <option value="h3">Título 3</option>
+            <option value="blockquote">Cita</option>
+            <option value="pre">Código</option>
+          </select>
+
+          <select class="toolbar-select" id="fontFamilySelect" title="Tipografía" aria-label="Tipografía">
+            <option value="sans">Sans-serif</option>
+            <option value="serif">Serif</option>
+            <option value="mono">Monospace</option>
+          </select>
+
+          <span class="toolbar-sep"></span>
+
+          <button class="toolbar-btn" id="btnTaskList" title="Lista de tareas" aria-label="Lista de tareas">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M4.5 7l1.2 1.2L8 5.8"/><line x1="12" y1="7" x2="21" y2="7"/><rect x="3" y="14" width="6" height="6" rx="1"/><line x1="12" y1="17" x2="21" y2="17"/></svg>
+          </button>
+          <button class="toolbar-btn" data-cmd="insertOrderedList" title="Lista numerada" aria-label="Lista numerada">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><text x="3" y="8" font-size="7" fill="currentColor" stroke="none" font-family="sans-serif">1</text><text x="3" y="14" font-size="7" fill="currentColor" stroke="none" font-family="sans-serif">2</text><text x="3" y="20" font-size="7" fill="currentColor" stroke="none" font-family="sans-serif">3</text></svg>
+          </button>
+          <button class="toolbar-btn" data-cmd="insertUnorderedList" title="Lista con viñetas" aria-label="Lista con viñetas">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>
+          </button>
+
+          <span class="toolbar-sep"></span>
+
+          <button class="toolbar-btn" id="btnInsertLink" title="Insertar enlace" aria-label="Insertar enlace">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+          <button class="toolbar-btn" data-cmd="justifyLeft" title="Alinear a la izquierda" aria-label="Alinear a la izquierda">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+          </button>
+          <button class="toolbar-btn" data-cmd="justifyCenter" title="Centrar" aria-label="Centrar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          </button>
+          <button class="toolbar-btn" data-cmd="removeFormat" title="Limpiar formato" aria-label="Limpiar formato">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4L8 20"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+          </button>
+        </div>
+
+        <!-- Editor Body + Optional Properties Drawer -->
+        <div class="editor-body-wrap">
+          <div class="editor-scroll" id="editorScroll">
+            <div class="editor-panel" id="editorPanel">
+              <!-- Locked State Overlay -->
+              <div class="locked-note-state" id="lockedNoteState" hidden>
+                <div class="locked-icon">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <h3>Esta nota está bloqueada</h3>
+                <p>Desbloquéala para leer o editar su contenido privado.</p>
+                <button class="accent-solid-btn" id="btnUnlockNote">Desbloquear nota</button>
+              </div>
+
+              <!-- Title & Tags & Rich Content -->
+              <div id="editorWritable">
+                <input
+                  type="text"
+                  id="editorTitle"
+                  class="editor-title-input"
+                  placeholder="Título de la nota"
+                  autocomplete="off"
+                  spellcheck="true"
+                />
+
+                <div class="editor-tags-row" id="editorTagsRow">
+                  <div class="editor-tag-chips" id="editorTagChips"></div>
+                  <input
+                    type="text"
+                    id="editorTagInput"
+                    class="editor-tag-input"
+                    placeholder="Añadir una etiqueta"
+                    autocomplete="off"
+                    list="tagsDatalist"
+                  />
+                  <datalist id="tagsDatalist"></datalist>
+                </div>
+
+                <!-- Attachments preview strip inside note -->
+                <div class="editor-attachments-strip" id="editorAttachmentsStrip" hidden></div>
+
+                <!-- Reminders badge inside note -->
+                <div class="editor-reminders-strip" id="editorRemindersStrip" hidden></div>
+
+                <div
+                  id="editorContent"
+                  class="editor-content"
+                  contenteditable="true"
+                  spellcheck="true"
+                  data-placeholder="Empieza a escribir tu nota..."
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Properties Drawer (editorSidebar) -->
+          <aside class="properties-drawer theme-scope-editorSidebar" id="propertiesDrawer" aria-label="Propiedades de la nota" hidden>
+            <div class="props-header">
+              <span class="props-title">PROPIEDADES</span>
+              <button class="icon-btn icon-btn-xs" id="btnCloseProperties" title="Cerrar propiedades" aria-label="Cerrar propiedades">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+
+            <div class="props-section">
+              <label class="prop-toggle-row">
+                <span class="prop-row-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                  <span>Fijar</span>
+                </span>
+                <input type="checkbox" class="toggle-switch" id="propPinned" />
+              </label>
+
+              <label class="prop-toggle-row">
+                <span class="prop-row-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span>Favorito</span>
+                </span>
+                <input type="checkbox" class="toggle-switch" id="propFavorite" />
+              </label>
+
+              <label class="prop-toggle-row">
+                <span class="prop-row-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <span>Bloquear</span>
+                </span>
+                <input type="checkbox" class="toggle-switch" id="propLocked" />
+              </label>
+
+              <label class="prop-toggle-row">
+                <span class="prop-row-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                  <span>Solo lectura</span>
+                </span>
+                <input type="checkbox" class="toggle-switch" id="propReadonly" />
+              </label>
+
+              <label class="prop-toggle-row">
+                <span class="prop-row-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                  <span>Archivar</span>
+                </span>
+                <input type="checkbox" class="toggle-switch" id="propArchived" />
+              </label>
+
+              <label class="prop-toggle-row">
+                <span class="prop-row-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                  <span>Desactivar la sincronización</span>
+                </span>
+                <input type="checkbox" class="toggle-switch" id="propLocalOnly" />
+              </label>
+
+              <label class="prop-toggle-row">
+                <span class="prop-row-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16L10 6l4 10"/><line x1="7.5" y1="13" x2="12.5" y2="13"/><path d="M15 14l2 2 4-4"/></svg>
+                  <span>Corrector ortográfico</span>
+                </span>
+                <input type="checkbox" class="toggle-switch" id="propSpellcheck" checked />
+              </label>
+
+              <div class="prop-meta-row">
+                <span class="prop-meta-key">Creado el</span>
+                <span class="prop-meta-val" id="propCreatedAt">—</span>
+              </div>
+              <div class="prop-meta-row">
+                <span class="prop-meta-key">Última edición el</span>
+                <span class="prop-meta-val" id="propUpdatedAt">—</span>
+              </div>
+            </div>
+
+            <!-- Reminder & Attachment quick controls -->
+            <div class="props-section">
+              <div class="props-subheading">RECORDATORIO</div>
+              <div class="props-inline-form">
+                <input type="datetime-local" id="propReminderInput" class="props-input" />
+                <button class="props-small-btn" id="btnPropAddReminder" title="Añadir recordatorio">+</button>
+              </div>
+              <div id="propRemindersList" class="props-mini-list"></div>
+            </div>
+
+            <div class="props-section">
+              <div class="props-subheading">ADJUNTOS</div>
+              <input type="file" id="propAttachmentInput" hidden />
+              <button class="props-outline-btn" id="btnPropAddAttachment">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                <span>Añadir archivo adjunto</span>
+              </button>
+              <div id="propAttachmentsList" class="props-mini-list"></div>
+            </div>
+
+            <!-- Notebook assignment -->
+            <div class="props-section">
+              <div class="props-subheading">CUADERNO</div>
+              <select id="propNotebookSelect" class="props-input">
+                <option value="">Sin cuaderno</option>
+              </select>
+            </div>
+
+            <!-- Actions: Export & Delete -->
+            <div class="props-section">
+              <div class="props-subheading">ACCIONES</div>
+              <div class="props-actions-grid">
+                <button class="props-outline-btn" id="btnPropExportMd">Exportar Markdown</button>
+                <button class="props-outline-btn" id="btnPropExportJson">Exportar JSON</button>
+                <button class="props-outline-btn" id="btnPropExportTxt">Exportar TXT</button>
+                <button class="props-danger-btn" id="btnPropDeleteNote">Mover a la papelera</button>
+              </div>
+            </div>
+
+            <!-- Version history (matching reference) -->
+            <div class="props-section">
+              <div class="props-subheading">HISTORIAL DE LA NOTA</div>
+              <p class="props-muted-note">El historial de versiones de las notas es solo local.</p>
+              <div id="propHistoryList" class="props-history-list"></div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== 4. BOTTOM STATUS BAR (24px) ==================== -->
+    <footer class="status-bar theme-scope-statusBar" aria-label="Barra de estado">
+      <div class="status-left">
+        <button class="status-icon-btn" id="btnCommandPalette" title="Paleta de comandos (Ctrl+P)" aria-label="Paleta de comandos">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        </button>
+      </div>
+      <div class="status-right">
+        <button class="status-icon-btn" id="btnToggleMargins" title="Alternar márgenes del editor" aria-label="Alternar márgenes">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="4" x2="8" y2="20"/><line x1="16" y1="4" x2="16" y2="20"/></svg>
+        </button>
+        <button class="status-icon-btn" id="btnFocusMode" title="Modo concentración" aria-label="Modo concentración">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14h4"/><path d="M3 13l1.5-5h2"/><path d="M21 13l-1.5-5h-2"/></svg>
+        </button>
+        <div class="status-zoom">
+          <button class="status-icon-btn" id="btnZoomDec" title="Alejar" aria-label="Alejar">−</button>
+          <span id="zoomValue">100%</span>
+          <button class="status-icon-btn" id="btnZoomInc" title="Acercar" aria-label="Acercar">+</button>
+        </div>
+        <span class="status-item" id="wordCountStatus">0 palabras</span>
+        <span class="status-item" id="lastSavedStatus">—</span>
+        <span class="status-saved-icon" id="savedStatusIcon" title="Cambios guardados">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L7 17l-5-5"/><path d="M22 10l-7.5 7.5L13 16"/></svg>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== POPOVERS & MENUS ==================== -->
+
+  <!-- User Profile Popover -->
+  <div class="popover theme-scope-contextMenu" id="userPopover" role="menu" hidden>
+    <div class="user-popover-header">
+      <div class="user-popover-avatar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5"/></svg>
+      </div>
+      <div>
+        <div class="user-popover-title" id="userPopoverTitle">No has iniciado sesión</div>
+        <div class="user-popover-sub" id="userPopoverSub">Modo local · Inicia sesión para sincronizar</div>
+      </div>
+    </div>
+    <div class="popover-sep"></div>
+    <button class="popover-item" id="btnToggleTheme">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span>Cambiar entre modo claro y oscuro</span>
+    </button>
+    <button class="popover-item" id="btnOpenSettings">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Configuración y exportación</span>
+    </button>
+    <button class="popover-item" id="btnOpenAuth">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      <span id="authMenuLabel">Iniciar sesión</span>
+    </button>
+    <button class="popover-item" id="btnLogout" hidden>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Cerrar sesión</span>
+    </button>
+  </div>
+
+  <!-- Sort & Group Popover -->
+  <div class="popover theme-scope-contextMenu" id="sortPopover" role="menu" hidden>
+    <div class="popover-heading">Ordenar por</div>
+    <button class="popover-item" data-sort="updatedAt"><span>Fecha de edición</span><span class="check-mark"></span></button>
+    <button class="popover-item" data-sort="createdAt"><span>Fecha de creación</span><span class="check-mark"></span></button>
+    <button class="popover-item" data-sort="title"><span>Título</span><span class="check-mark"></span></button>
+    <div class="popover-sep"></div>
+    <div class="popover-heading">Dirección</div>
+    <button class="popover-item" data-dir="desc"><span>Descendente</span><span class="check-mark"></span></button>
+    <button class="popover-item" data-dir="asc"><span>Ascendente</span><span class="check-mark"></span></button>
+    <div class="popover-sep"></div>
+    <div class="popover-heading">Agrupar por</div>
+    <button class="popover-item" data-group="default"><span>Predeterminado</span><span class="check-mark"></span></button>
+    <button class="popover-item" data-group="none"><span>Ninguno</span><span class="check-mark"></span></button>
+  </div>
+
+  <!-- Insert Block Menu (+) -->
+  <div class="popover theme-scope-contextMenu insert-popover" id="insertPopover" role="menu" hidden>
+    <div class="insert-popover-title">Elige un bloque para insertar</div>
+    <button class="popover-item" data-insert="task"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 12l2.5 2.5L16 9"/></svg>Lista de tareas</span><kbd>Ctrl+Shift+T</kbd></button>
+    <button class="popover-item" data-insert="hr"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="3 2"/></svg>Línea horizontal</span></button>
+    <button class="popover-item" data-insert="code"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="8 6 3 12 8 18"/><polyline points="16 6 21 12 16 18"/></svg>Bloque de código</span><kbd>Ctrl+Shift+C</kbd></button>
+    <button class="popover-item" data-insert="callout"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Aviso destacado</span></button>
+    <button class="popover-item" data-insert="quote"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.5-1.5 4-4 5"/><path d="M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.5-1.5 4-4 5"/></svg>Cita</span><kbd>Ctrl+Shift+B</kbd></button>
+    <button class="popover-item" data-insert="image"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Imagen</span></button>
+    <button class="popover-item" data-insert="attachment"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Adjunto</span><kbd>Ctrl+Shift+A</kbd></button>
+    <button class="popover-item" data-insert="table"><span class="pi-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>Tabla</span></button>
+  </div>
+
+  <!-- More Formatting Popover -->
+  <div class="popover theme-scope-contextMenu more-format-popover" id="moreFormatPopover" role="menu" hidden>
+    <button class="popover-item" data-cmd="strikeThrough"><span>Tachado</span></button>
+    <button class="popover-item" id="btnInlineCode"><span>Código en línea</span></button>
+    <button class="popover-item" data-cmd="subscript"><span>Subíndice</span></button>
+    <button class="popover-item" data-cmd="superscript"><span>Superíndice</span></button>
+    <div class="popover-sep"></div>
+    <div class="color-picker-row">
+      <span>Resaltado</span>
+      <div class="color-swatches" id="highlightSwatches">
+        <button class="swatch" data-hilite="#fff59d" style="background:#fff59d" title="Amarillo"></button>
+        <button class="swatch" data-hilite="#a5d6a7" style="background:#a5d6a7" title="Verde"></button>
+        <button class="swatch" data-hilite="#90caf9" style="background:#90caf9" title="Azul"></button>
+        <button class="swatch" data-hilite="#ef9a9a" style="background:#ef9a9a" title="Rojo"></button>
+        <button class="swatch" data-hilite="transparent" style="background:transparent;border:1px solid var(--border)" title="Quitar"></button>
+      </div>
+    </div>
+    <div class="color-picker-row">
+      <span>Color de texto</span>
+      <div class="color-swatches" id="textColorSwatches">
+        <button class="swatch" data-fg="#202020" style="background:#202020" title="Oscuro"></button>
+        <button class="swatch" data-fg="#008837" style="background:#008837" title="Verde"></button>
+        <button class="swatch" data-fg="#2196F3" style="background:#2196F3" title="Azul"></button>
+        <button class="swatch" data-fg="#f44336" style="background:#f44336" title="Rojo"></button>
+        <button class="swatch" data-fg="#FF9800" style="background:#FF9800" title="Naranja"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Note Card Context Menu -->
+  <div class="popover theme-scope-contextMenu" id="noteContextMenu" role="menu" hidden></div>
+
+  <!-- TOC Popover -->
+  <div class="popover theme-scope-contextMenu" id="tocPopover" role="menu" hidden>
+    <div class="popover-heading">Índice de contenidos</div>
+    <div id="tocList" class="toc-list"></div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Auth Modal (Login / Register) -->
+  <dialog class="v-dialog theme-scope-dialog" id="authDialog">
+    <div class="dialog-header">
+      <div class="dialog-brand">
+        <span class="cranny-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M6 6.5L12 18L18 6.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h2 id="authDialogTitle">Iniciar sesión en CrannyNotes</h2>
+      </div>
+      <button class="icon-btn icon-btn-sm" id="btnCloseAuth" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="authForm" class="dialog-body">
+      <p class="dialog-desc" id="authDialogDesc">Conecta tu cuenta para cifrar y sincronizar tus notas privadas con el servidor.</p>
+      <label class="field-label">
+        <span>Correo electrónico</span>
+        <input type="email" id="authEmail" class="dialog-input" placeholder="tú@ejemplo.com" required autocomplete="email" />
+      </label>
+      <label class="field-label">
+        <span>Contraseña</span>
+        <input type="password" id="authPassword" class="dialog-input" placeholder="••••••••" minlength="6" required autocomplete="current-password" />
+      </label>
+      <p class="auth-error" id="authError" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-link-btn" id="btnToggleAuthMode">¿No tienes cuenta? Regístrate</button>
+        <button type="submit" class="accent-solid-btn" id="btnAuthSubmit">Iniciar sesión</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings & Export Modal -->
+  <dialog class="v-dialog theme-scope-dialog" id="settingsDialog">
+    <div class="dialog-header">
+      <h2>Configuración y exportación</h2>
+      <button class="icon-btn icon-btn-sm" id="btnCloseSettings" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dialog-body">
+      <div class="settings-group">
+        <div class="settings-group-title">Apariencia</div>
+        <div class="settings-row">
+          <span>Tema de la interfaz</span>
+          <div class="segmented">
+            <button class="seg-btn" data-set-theme="light">Claro</button>
+            <button class="seg-btn" data-set-theme="dark">Oscuro</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title">Exportar todas las notas</div>
+        <div class="export-btn-row">
+          <button class="props-outline-btn" id="btnExportAllJson">JSON (.json)</button>
+          <button class="props-outline-btn" id="btnExportAllMd">Markdown (.md)</button>
+          <button class="props-outline-btn" id="btnExportAllTxt">Texto (.txt)</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title">Importar notas</div>
+        <input type="file" id="importNotesInput" accept=".json,.md,.markdown,.txt" multiple hidden />
+        <button class="props-outline-btn" id="btnImportNotes">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Importar archivos (.json, .md, .txt)</span>
+        </button>
+        <p class="props-muted-note">Puedes seleccionar uno o varios archivos a la vez. Los respaldos JSON conservan etiquetas y propiedades.</p>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title">Almacenamiento</div>
+        <p class="props-muted-note" id="storageModeText">Guardando en modo local (navegador).</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Command Palette Modal -->
+  <dialog class="v-dialog theme-scope-dialog command-dialog" id="commandDialog">
+    <div class="command-search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      <input type="text" id="commandInput" class="command-input" placeholder="Buscar notas o comandos..." autocomplete="off" />
+    </div>
+    <div class="command-results" id="commandResults"></div>
+  </dialog>
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

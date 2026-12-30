@@ -1,0 +1,25 @@
+{
+  "name": "cranny-notes-api",
+  "version": "2.0.0",
+  "description": "Backend de CrannyNotes — Notas privadas (Fase 2): Node.js + Express + SQLite + JWT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "migrate:localstorage": "node scripts/migrate-localstorage.js"
+  },
+  "keywords": ["notes", "jwt", "sqlite", "express", "cranny"],
+  "author": "CrannyNotes",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.0",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}

@@ -1,3 +1,4 @@
+# Dependencias / entornos
 node_modules/
 .env
 .env.local
@@ -11,12 +12,11 @@ Thumbs.db
 dist/
 build/
 *.map
+coverage/
 
-# SQLite
+# Base de datos local y archivos subidos
 *.db
-*.db-shm
 *.db-wal
-
-# IDE
-.vscode/
-.idea/
+*.db-shm
+data/uploads/
+cranny-phase4-deploy.zip
