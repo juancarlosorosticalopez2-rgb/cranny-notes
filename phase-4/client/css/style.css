@@ -2136,3 +2136,14 @@ html[data-theme="dark"] .nav-item.active .nav-item-icon {
     display: none;
   }
 }
+
+/* ===== Proteccion de notas con clave (CrannyNotes) ===== */
+.key-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; }
+.key-field label { font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #144c65; }
+.theme-dark .key-field label, [data-theme="dark"] .key-field label { color: #cfe6f2; }
+.key-field .dialog-input { width: 100%; box-sizing: border-box; }
+.key-error { color: #c62828; font-size: 13px; font-weight: 600; min-height: 18px; margin: 8px 0 0; }
+.key-hint { font-size: 12px; line-height: 1.5; color: #5f7480; margin: 8px 0 0; }
+.theme-dark .key-hint, [data-theme="dark"] .key-hint { color: #9fb6c2; }
+#keyDialog .dialog-actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px; align-items: center; }
+.locked-note-state .lock-key-hint { margin-top: 10px; font-size: 12.5px; color: #6b7f8a; }

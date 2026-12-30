@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cranny-pwa-v4.2';
+const CACHE_NAME = 'cranny-pwa-v4.3';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   '/css/landing.css',
   '/js/app-api.js',
   '/js/storage-api.js',
+  '/js/note-crypto.js',
   '/js/landing.js',
   '/manifest.json',
   '/icons/icon-192.png',

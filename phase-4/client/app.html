@@ -351,7 +351,7 @@
                   <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </div>
                 <h3>Esta nota está bloqueada</h3>
-                <p>Desbloquéala para leer o editar su contenido privado.</p>
+                <p>Está protegida con clave. Introdúcela para leer o editar su contenido privado.</p>
                 <button class="accent-solid-btn" id="btnUnlockNote">Desbloquear nota</button>
               </div>
 
@@ -730,6 +730,31 @@
       <input type="text" id="commandInput" class="command-input" placeholder="Buscar notas o comandos..." autocomplete="off" />
     </div>
     <div class="command-results" id="commandResults"></div>
+  </dialog>
+
+  <!-- Key / Note-lock Dialog -->
+  <dialog class="v-dialog theme-scope-dialog" id="keyDialog">
+    <div class="dialog-header">
+      <h2 id="keyDialogTitle">Proteger nota con clave</h2>
+      <button class="icon-btn icon-btn-sm" id="keyCloseX" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="keyForm" class="dialog-body">
+      <p class="dialog-desc" id="keyDialogDesc"></p>
+      <div class="key-field">
+        <label for="keyPassword" id="keyPassLabel">Clave de la nota</label>
+        <input type="password" id="keyPassword" class="dialog-input" placeholder="Mínimo 4 caracteres" autocomplete="new-password" />
+      </div>
+      <div class="key-field" id="keyConfirmField">
+        <label for="keyPasswordConfirm">Repite la clave</label>
+        <input type="password" id="keyPasswordConfirm" class="dialog-input" placeholder="Confirma la clave" autocomplete="new-password" />
+      </div>
+      <p class="key-error" id="keyError" role="alert"></p>
+      <p class="key-hint">La clave no se envía al servidor: el cifrado y el descifrado ocurren en este navegador. Si olvidas la clave, el contenido de la nota no se podrá recuperar.</p>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-link-btn" id="keyCancel">Cancelar</button>
+        <button type="submit" class="accent-solid-btn" id="keySubmit">Proteger nota</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Toasts -->
