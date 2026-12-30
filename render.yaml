@@ -1,12 +1,22 @@
 services:
   - type: web
     name: cranny-notes
-    env: node
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    # El repositorio ya contiene render.yaml en su raíz; Render lo detecta como Blueprint.
     buildCommand: cd backend && npm install
     startCommand: cd backend && npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
         value: production
+      # better-sqlite3@11 no tiene binarios precompilados para Node 26 (default de Render
+      # para servicios nuevos desde 2026-12-21). Fijamos Node 22, verificado en local.
+      - key: NODE_VERSION
+        value: 22.22.1
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES
