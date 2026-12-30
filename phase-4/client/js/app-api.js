@@ -74,7 +74,9 @@ const state = {
   historyStack: [],
   historyIndex: -1,
   unlockedNoteIds: new Set(),
-  noteSecrets: new Map(), // id -> { key: CryptoKey, saltB64 } solo en memoria
+  // id -> { key, saltB64, envelope: {title, content} (cifrado en servidor),
+  //        plain: {title, content} (solo memoria) }
+  noteSecrets: new Map(),
   authMode: 'login', // login | register
   saveTimer: null,
   saving: false,
@@ -427,6 +429,7 @@ async function loadAllData() {
     const [notes, tags] = await Promise.all([listNotes(), listTags()]);
     state.notes = notes;
     state.tags = tags;
+    reconcileUnlockedNotes();
 
     if (!state.activeNoteId || !state.notes.some((n) => n.id === state.activeNoteId)) {
       const visible = getFilteredNotes();
@@ -443,6 +446,31 @@ async function loadAllData() {
     renderAll();
   } catch (err) {
     toast(err.message || 'No se pudieron cargar los datos', 'error');
+  }
+}
+
+// Tras recargar notas desde el servidor o localStorage, las notas
+// desbloqueadas en esta sesion recuperan su texto plano desde la memoria:
+// la fuente de verdad persistida es el sobre cifrado.
+function reconcileUnlockedNotes() {
+  for (const [id, secret] of Array.from(state.noteSecrets.entries())) {
+    const idx = state.notes.findIndex((n) => n.id === id);
+    if (idx === -1) {
+      state.noteSecrets.delete(id);
+      state.unlockedNoteIds.delete(id);
+      continue;
+    }
+    if (state.unlockedNoteIds.has(id) && secret.plain) {
+      state.notes[idx] = {
+        ...state.notes[idx],
+        title: secret.plain.title,
+        content: secret.plain.content,
+        history: [],
+      };
+    }
+  }
+  for (const id of Array.from(state.unlockedNoteIds)) {
+    if (!state.notes.some((n) => n.id === id)) state.unlockedNoteIds.delete(id);
   }
 }
 
@@ -491,7 +519,10 @@ function getFilteredNotes() {
   if (state.search) {
     const q = state.search.toLowerCase();
     list = list.filter((n) => {
-      const text = `${n.title} ${stripHtml(n.content)} ${(n.tags || []).map((t) => t.name).join(' ')}`.toLowerCase();
+      // El contenido cifrado no se busca: solo el titulo visible y etiquetas.
+      const lockedHidden = n.locked && !state.unlockedNoteIds.has(n.id);
+      const searchableContent = lockedHidden ? '' : stripHtml(n.content);
+      const text = `${n.title} ${searchableContent} ${(n.tags || []).map((t) => t.name).join(' ')}`.toLowerCase();
       return text.includes(q);
     });
   }
@@ -806,6 +837,7 @@ function renderEditor() {
   if (!note) {
     els.lockedNoteState.hidden = true;
     els.editorWritable.hidden = false;
+    if (els.editorToolbar) els.editorToolbar.classList.remove('is-locked');
     els.editorTitle.value = '';
     els.editorTitle.disabled = false;
     els.editorContent.innerHTML = '';
@@ -819,6 +851,7 @@ function renderEditor() {
   const isLockedView = note.locked && !state.unlockedNoteIds.has(note.id);
   els.lockedNoteState.hidden = !isLockedView;
   els.editorWritable.hidden = isLockedView;
+  if (els.editorToolbar) els.editorToolbar.classList.toggle('is-locked', isLockedView);
 
   if (isLockedView) {
     // No dejar el contenido previo en el DOM oculto.
@@ -966,6 +999,10 @@ function renderProperties() {
       btn.title = 'Restaurar esta versión';
       btn.innerHTML = `<span>${formatDateTime(ver.timestamp)}</span><small>${timeAgo(ver.timestamp)}</small>`;
       btn.addEventListener('click', async () => {
+        if (activeNoteIsLocked()) {
+          toast('Desbloquea la nota con su clave antes de restaurar una versión', 'info');
+          return;
+        }
         if (confirm('¿Restaurar esta versión de la nota?')) {
           els.editorTitle.value = ver.title || '';
           els.editorContent.innerHTML = ver.content || '';
@@ -983,6 +1020,13 @@ function renderStatusBar() {
   if (!note) {
     els.wordCountStatus.textContent = '0 palabras';
     els.lastSavedStatus.textContent = '—';
+    return;
+  }
+  if (note.locked && !state.unlockedNoteIds.has(note.id)) {
+    els.wordCountStatus.textContent = '🔒 Protegida con clave';
+    els.lastSavedStatus.textContent = formatDateTime(note.updatedAt);
+    els.savedStatusIcon.classList.toggle('unsaved', state.saving);
+    els.savedStatusIcon.title = state.saving ? 'Guardando…' : 'Todos los cambios guardados';
     return;
   }
   const text = `${els.editorTitle.value} ${els.editorContent.innerText || ''}`;
@@ -1081,6 +1125,15 @@ async function saveActiveNoteNow(recordHistory = false) {
   const note = await ensureActiveNoteBeforeWrite();
   if (!note) return;
 
+  // Proteccion de datos: si la nota sigue bloqueada (no desbloqueada en esta
+  // sesion), el editor esta vacio a proposito. No se debe guardar ese vacio
+  // porque sobrescribiria el sobre cifrado del servidor/localStorage.
+  if (note.locked && !state.unlockedNoteIds.has(note.id)) {
+    state.saving = false;
+    renderStatusBar();
+    return null;
+  }
+
   const title = els.editorTitle.value;
   const content = els.editorContent.innerHTML;
   const now = new Date().toISOString();
@@ -1138,6 +1191,11 @@ async function saveActiveNoteNow(recordHistory = false) {
           state.notes[idx].title = title;
           state.notes[idx].content = content;
           state.notes[idx].history = [];
+          const sec = state.noteSecrets.get(note.id);
+          if (sec) {
+            sec.envelope = { title: LOCKED_TITLE, content: persistContent };
+            sec.plain = { title, content };
+          }
         }
       }
     }
@@ -1146,6 +1204,7 @@ async function saveActiveNoteNow(recordHistory = false) {
     renderTabs();
     renderProperties();
     renderStatusBar();
+    return updated;
   } catch (err) {
     state.saving = false;
     renderStatusBar();
@@ -1196,6 +1255,10 @@ async function patchNoteProp(noteId, patch, message) {
         state.notes[idx].title = merged.title;
         state.notes[idx].content = merged.content;
         state.notes[idx].history = [];
+        if (secret) {
+          secret.envelope = { title: LOCKED_TITLE, content: persistContent };
+          secret.plain = { title: merged.title, content: merged.content };
+        }
       }
     }
     renderAll();
@@ -1240,19 +1303,40 @@ const keyPrompt = (() => {
   }
 
   function open(nextMode, errorMsg = '') {
-    mode = nextMode === 'create' ? 'create' : 'unlock';
+    mode = nextMode === 'create' || nextMode === 'change' ? nextMode : 'unlock';
     const e = elements();
-    const create = mode === 'create';
-    e.title.textContent = create ? 'Proteger nota con clave' : 'Desbloquear nota';
-    e.desc.textContent = create
-      ? 'La nota se cifrará en este navegador con AES-GCM. La clave no se envía al servidor.'
-      : 'Introduce la clave de esta nota para descifrar su contenido.';
-    e.passLabel.textContent = create ? 'Clave de la nota' : 'Clave';
-    e.pass.placeholder = create ? 'Mínimo 4 caracteres' : 'Introduce la clave';
-    e.pass.autocomplete = create ? 'new-password' : 'current-password';
-    e.confirmField.hidden = !create;
-    e.confirm.required = create;
-    e.submit.textContent = create ? 'Proteger nota' : 'Desbloquear';
+    const createLike = mode !== 'unlock';
+    const labels = {
+      create: {
+        title: 'Proteger nota con clave',
+        desc: 'La nota se cifrará en este navegador con AES-GCM. La clave no se envía al servidor.',
+        passLabel: 'Clave de la nota',
+        passPlaceholder: 'Mínimo 4 caracteres',
+        submit: 'Proteger nota',
+      },
+      change: {
+        title: 'Cambiar clave de la nota',
+        desc: 'Se volverá a cifrar el contenido con una clave nueva. La clave anterior dejará de funcionar para esta nota.',
+        passLabel: 'Nueva clave',
+        passPlaceholder: 'Mínimo 4 caracteres',
+        submit: 'Cambiar clave',
+      },
+      unlock: {
+        title: 'Desbloquear nota',
+        desc: 'Introduce la clave de esta nota para descifrar su contenido.',
+        passLabel: 'Clave',
+        passPlaceholder: 'Introduce la clave',
+        submit: 'Desbloquear',
+      },
+    }[mode];
+    e.title.textContent = labels.title;
+    e.desc.textContent = labels.desc;
+    e.passLabel.textContent = labels.passLabel;
+    e.pass.placeholder = labels.passPlaceholder;
+    e.pass.autocomplete = createLike ? 'new-password' : 'current-password';
+    e.confirmField.hidden = !createLike;
+    e.confirm.required = createLike;
+    e.submit.textContent = labels.submit;
     e.error.textContent = errorMsg || '';
     e.pass.value = '';
     e.confirm.value = '';
@@ -1268,7 +1352,12 @@ const keyPrompt = (() => {
     e.form.addEventListener('submit', (event) => {
       event.preventDefault();
       const pass = e.pass.value || '';
-      if (mode === 'create') {
+      if (mode === 'unlock') {
+        if (!pass) {
+          e.error.textContent = 'Introduce la clave.';
+          return;
+        }
+      } else {
         if (pass.length < 4) {
           e.error.textContent = 'La clave debe tener al menos 4 caracteres.';
           return;
@@ -1277,9 +1366,6 @@ const keyPrompt = (() => {
           e.error.textContent = 'Las claves no coinciden.';
           return;
         }
-      } else if (!pass) {
-        e.error.textContent = 'Introduce la clave.';
-        return;
       }
       finish(pass);
     });
@@ -1303,6 +1389,7 @@ const keyPrompt = (() => {
 async function unlockActiveNoteWithKey() {
   const note = getActiveNote();
   if (!note) return false;
+  clearTimeout(state.saveTimer);
 
   // Bloqueo legado (solo bandera, sin texto cifrado): se abre como antes.
   if (!isEncryptedContent(note.content)) {
@@ -1311,11 +1398,19 @@ async function unlockActiveNoteWithKey() {
     return true;
   }
 
+  // El sobre permanece fijo aunque el estado se refresque durante el dialogo.
+  const envelope = { title: note.title || LOCKED_TITLE, content: note.content };
+
   let pass = await keyPrompt.open('unlock');
   while (pass) {
     try {
-      const data = await unlockNote(note.content, pass);
-      state.noteSecrets.set(note.id, { key: data.key, saltB64: data.saltB64 });
+      const data = await unlockNote(envelope.content, pass);
+      state.noteSecrets.set(note.id, {
+        key: data.key,
+        saltB64: data.saltB64,
+        envelope: { ...envelope },
+        plain: { title: data.title, content: data.content },
+      });
       state.unlockedNoteIds.add(note.id);
       const idx = state.notes.findIndex((n) => n.id === note.id);
       if (idx !== -1) {
@@ -1329,6 +1424,135 @@ async function unlockActiveNoteWithKey() {
     }
   }
   return false;
+}
+
+// Vuelve a bloquear una nota abierta en sesion: descarta el texto plano de
+// la memoria y restaura el sobre cifrado en el estado local.
+async function relockNoteNow(note) {
+  if (!note || !note.locked) return false;
+  if (!state.unlockedNoteIds.has(note.id) || !state.noteSecrets.has(note.id)) return false;
+
+  // Si es la nota activa, persiste antes los ultimos cambios (nuevo sobre).
+  if (state.activeNoteId === note.id) {
+    await saveActiveNoteNow(false);
+  }
+
+  const secret = state.noteSecrets.get(note.id);
+  const envelope = secret?.envelope;
+  const idx = state.notes.findIndex((n) => n.id === note.id);
+  if (idx !== -1 && envelope) {
+    state.notes[idx] = {
+      ...state.notes[idx],
+      title: envelope.title,
+      content: envelope.content,
+      history: [],
+    };
+  }
+  state.noteSecrets.delete(note.id);
+  state.unlockedNoteIds.delete(note.id);
+  if (state.activeNoteId === note.id && els.editorTitle && els.editorContent) {
+    els.editorTitle.value = '';
+    els.editorContent.innerHTML = '';
+  }
+  renderAll();
+  toast('Nota bloqueada', 'success');
+  return true;
+}
+
+// Bloquea de golpe todas las notas desbloqueadas en esta sesion.
+async function relockAllNotes() {
+  const active = getActiveNote();
+  if (active && active.locked && state.unlockedNoteIds.has(active.id)) {
+    await saveActiveNoteNow(false);
+  }
+  let count = 0;
+  for (const id of Array.from(state.unlockedNoteIds)) {
+    const secret = state.noteSecrets.get(id);
+    const idx = state.notes.findIndex((n) => n.id === id);
+    if (idx !== -1 && secret?.envelope) {
+      state.notes[idx] = {
+        ...state.notes[idx],
+        title: secret.envelope.title,
+        content: secret.envelope.content,
+        history: [],
+      };
+      count += 1;
+    }
+    state.noteSecrets.delete(id);
+    state.unlockedNoteIds.delete(id);
+  }
+  if (els.editorTitle && els.editorContent) {
+    els.editorTitle.value = '';
+    els.editorContent.innerHTML = '';
+  }
+  renderAll();
+  toast(count ? `${count} nota(s) bloqueada(s)` : 'No hay notas desbloqueadas', count ? 'success' : 'info');
+}
+
+// Activa la proteccion desde un punto de entrada que no es el checkbox.
+async function protectNoteFlow(note) {
+  if (!note) return;
+  if (state.activeNoteId !== note.id) {
+    await selectNote(note.id, true);
+  }
+  await lockActiveNoteWithKey(getActiveNote());
+}
+
+// Desbloquea desde el menu contextual, seleccionando antes la nota.
+async function unlockNoteFlow(note) {
+  if (!note) return;
+  if (state.activeNoteId !== note.id) {
+    await selectNote(note.id, true);
+  }
+  await unlockActiveNoteWithKey();
+}
+
+// -------------------------------------------------
+// Exportacion consciente del cifrado
+// -------------------------------------------------
+
+// Prepara las notas para exportar:
+// - JSON (copia de seguridad): conserva siempre el sobre cifrado.
+// - MD/TXT: las notas desbloqueadas se exportan legibles; las bloqueadas
+//   sin abrir se sustituyen por un marcador (nunca se vuelca el cifrado).
+function prepareNotesForExport(notes, format) {
+  let hiddenCount = 0;
+  const list = notes.map((n) => {
+    if (!n.locked) return n;
+    const secret = state.noteSecrets.get(n.id);
+    const isOpen = state.unlockedNoteIds.has(n.id) && secret;
+    if (format === 'json') {
+      const envelope = secret?.envelope || { title: LOCKED_TITLE, content: n.content };
+      return { ...n, title: envelope.title, content: envelope.content, locked: true };
+    }
+    if (isOpen) return n;
+    hiddenCount += 1;
+    return {
+      ...n,
+      title: '🔒 Nota privada',
+      content:
+        '<p>Esta nota está protegida con clave. Desbloquéala en CrannyNotes y vuelve a exportar para incluir su contenido.</p>',
+    };
+  });
+  return { list, hiddenCount };
+}
+
+function exportNotesSafe(notes, format = 'markdown', single = false) {
+  const lockedUnread = notes.filter(
+    (n) => n.locked && !(state.unlockedNoteIds.has(n.id) && state.noteSecrets.has(n.id))
+  );
+  if (single && lockedUnread.length > 0 && format !== 'json') {
+    toast('Desbloquea la nota antes de exportarla en este formato. En JSON se exporta cifrada.', 'info');
+    return;
+  }
+  const { list, hiddenCount } = prepareNotesForExport(notes, format);
+  exportNotes(list, format, single);
+  if (!single && hiddenCount > 0 && format !== 'json') {
+    toast(
+      `${hiddenCount} nota(s) protegida(s) se exportaron como marcador. Desbloquéalas para incluir su contenido.`,
+      'info'
+    );
+  }
 }
 
 async function lockActiveNoteWithKey(note) {
@@ -1372,6 +1596,69 @@ async function removeLockFromActiveNote(note) {
   await patchNoteProp(note.id, { locked: false, title, content }, 'Protección con clave eliminada');
   els.propLocked.checked = false;
   return true;
+}
+
+// Cambia la clave de una nota protegida ya abierta en sesion. Genera un
+// nuevo sobre y lo sustituye directamente, sin guardar texto plano en el
+// servidor a mitad del proceso.
+async function changeNoteKey(note) {
+  if (!note || !note.locked) return false;
+  if (!state.unlockedNoteIds.has(note.id) || !state.noteSecrets.has(note.id)) {
+    toast('Desbloquea la nota con su clave actual antes de cambiarla', 'info');
+    return false;
+  }
+
+  // Si es la nota activa, persiste antes las ediciones pendientes con la clave actual.
+  if (state.activeNoteId === note.id) {
+    await saveActiveNoteNow(false);
+  }
+  const current = state.notes.find((n) => n.id === note.id) || note;
+  const plainTitle = current.title || '';
+  const plainContent = current.content || '';
+
+  const pass = await keyPrompt.open('change');
+  if (!pass) return false;
+
+  try {
+    const resealed = await createLock(pass, { title: plainTitle, content: plainContent });
+    const updated = await updateNote(note.id, {
+      title: resealed.title,
+      content: resealed.content,
+      favorite: current.favorite,
+      archived: current.archived,
+      pinned: current.pinned,
+      locked: true,
+      readonly: current.readonly,
+      localOnly: current.localOnly,
+      trashed: current.trashed,
+      notebookId: current.notebookId,
+      tags: current.tags,
+      tagIds: (current.tags || []).map((t) => t.id),
+    });
+    const idx = state.notes.findIndex((n) => n.id === note.id);
+    if (idx !== -1) {
+      state.notes[idx] = {
+        ...state.notes[idx],
+        ...(updated || {}),
+        title: plainTitle,
+        content: plainContent,
+        history: [],
+      };
+      state.noteSecrets.set(note.id, {
+        key: resealed.key,
+        saltB64: resealed.saltB64,
+        envelope: { title: resealed.title, content: resealed.content },
+        plain: { title: plainTitle, content: plainContent },
+      });
+    }
+    renderAll();
+    toast('Clave actualizada', 'success');
+    return true;
+  } catch (err) {
+    console.error('change key error', err);
+    toast('No se pudo cambiar la clave', 'error');
+    return false;
+  }
 }
 
 async function handleDeleteNoteAction(note) {
@@ -1456,27 +1743,63 @@ function openNoteContextMenu(note, x, y) {
     addItem(note.pinned ? 'Desfijar' : 'Fijar arriba', () => patchNoteProp(note.id, { pinned: !note.pinned }));
     addItem(note.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos', () => patchNoteProp(note.id, { favorite: !note.favorite }));
     addItem(note.archived ? 'Desarchivar' : 'Archivar', () => patchNoteProp(note.id, { archived: !note.archived }));
+
+    // Acciones de proteccion con clave
+    if (note.locked) {
+      if (state.unlockedNoteIds.has(note.id) && state.noteSecrets.has(note.id)) {
+        addItem('Cambiar clave…', () => changeNoteKey(note));
+        addItem('Bloquear ahora', () => relockNoteNow(note));
+      } else {
+        addItem('Desbloquear nota', () => unlockNoteFlow(note));
+      }
+    } else {
+      addItem('Proteger con clave…', () => protectNoteFlow(note));
+    }
+
     const sep = document.createElement('div');
     sep.className = 'popover-sep';
     menu.appendChild(sep);
     addItem('Duplicar nota', async () => {
-      if (note.locked && !state.unlockedNoteIds.has(note.id)) {
+      const isLocked = Boolean(note.locked);
+      const isOpen = state.unlockedNoteIds.has(note.id) && state.noteSecrets.has(note.id);
+      if (isLocked && !isOpen) {
         toast('Desbloquea la nota con su clave para duplicarla', 'info');
         return;
       }
-      const dup = await createNote({
-        title: `${note.title || 'Sin título'} (copia)`,
+      const copyTitle = `${note.title || 'Sin título'} (copia)`;
+      const basePayload = {
+        title: copyTitle,
         content: note.content,
         tags: note.tags,
         tagIds: (note.tags || []).map((t) => t.id),
-      });
+      };
+      if (isLocked) {
+        // La copia hereda la proteccion: se vuelve a cifrar con la misma clave
+        // e incluyendo el sufijo "(copia)" en el titulo interno.
+        const secret = state.noteSecrets.get(note.id);
+        try {
+          const sealed = await reseal(secret.key, secret.saltB64, {
+            title: copyTitle,
+            content: note.content || '',
+          });
+          basePayload.title = LOCKED_TITLE;
+          basePayload.content = sealed;
+          basePayload.locked = true;
+        } catch (err) {
+          toast('No se pudo duplicar la nota protegida', 'error');
+          return;
+        }
+      }
+      const dup = await createNote(basePayload);
       state.notes.unshift(dup);
       await selectNote(dup.id, true);
       toast('Nota duplicada', 'success');
     });
     addItem('Exportar como Markdown', () => {
-      exportNotes([note], 'markdown', true);
-      toast('Nota exportada en Markdown');
+      exportNotesSafe([note], 'markdown', true);
+    });
+    addItem('Exportar como JSON (copia)', () => {
+      exportNotesSafe([note], 'json', true);
     });
     const sep2 = document.createElement('div');
     sep2.className = 'popover-sep';
@@ -1495,13 +1818,26 @@ function openNoteContextMenu(note, x, y) {
 // Formato del editor enriquecido
 // -------------------------------------------------
 
+function activeNoteIsLocked() {
+  const note = getActiveNote();
+  return Boolean(note && note.locked && !state.unlockedNoteIds.has(note.id));
+}
+
 function execFormat(cmd, value = null) {
+  if (activeNoteIsLocked()) {
+    toast('Desbloquea la nota con su clave para editarla', 'info');
+    return;
+  }
   els.editorContent.focus();
   document.execCommand(cmd, false, value);
   scheduleSave();
 }
 
 function insertBlock(type) {
+  if (activeNoteIsLocked()) {
+    toast('Desbloquea la nota con su clave para editarla', 'info');
+    return;
+  }
   els.editorContent.focus();
   if (type === 'task') {
     document.execCommand(
@@ -1580,7 +1916,33 @@ function renderCommandResults(query) {
     { label: 'Alternar barra lateral', run: () => updatePref({ sidebarCollapsed: !state.prefs.sidebarCollapsed }) },
     { label: 'Modo concentración', run: () => els.app.classList.toggle('focus-mode') },
     { label: 'Abrir propiedades de la nota', run: () => { els.propertiesDrawer.hidden = false; } },
-    { label: 'Exportar todas las notas (Markdown)', run: () => exportNotes(state.notes.filter((n) => !n.trashed), 'markdown') },
+    {
+      label: 'Proteger nota actual con clave…',
+      run: () => {
+        const n = getActiveNote();
+        if (n) protectNoteFlow(n);
+        else toast('Crea o selecciona una nota primero', 'info');
+      },
+    },
+    {
+      label: 'Bloquear nota actual',
+      run: () => {
+        const n = getActiveNote();
+        if (n && n.locked) relockNoteNow(n);
+        else toast('La nota actual no está protegida', 'info');
+      },
+    },
+    {
+      label: 'Cambiar clave de la nota actual…',
+      run: () => {
+        const n = getActiveNote();
+        if (n && n.locked) changeNoteKey(n);
+        else toast('La nota actual no está protegida con clave', 'info');
+      },
+    },
+    { label: 'Bloquear todas las notas protegidas', run: () => relockAllNotes() },
+    { label: 'Exportar todas las notas (Markdown)', run: () => exportNotesSafe(state.notes.filter((n) => !n.trashed), 'markdown') },
+    { label: 'Exportar copia cifrada (JSON)', run: () => exportNotesSafe(state.notes.filter((n) => !n.trashed), 'json') },
     { label: 'Importar notas (.json, .md, .txt)', run: () => els.importNotesInput.click() },
   ];
 
@@ -1764,6 +2126,8 @@ function bindEvents() {
     updateAuthUI();
     state.activeNoteId = null;
     state.openTabs = [];
+    state.noteSecrets.clear();
+    state.unlockedNoteIds.clear();
     await loadAllData();
     toast('Sesión cerrada · Modo local activo');
   });
@@ -1923,6 +2287,10 @@ function bindEvents() {
   });
   els.btnInlineCode.addEventListener('click', () => {
     closeAllPopovers();
+    if (activeNoteIsLocked()) {
+      toast('Desbloquea la nota con su clave para editarla', 'info');
+      return;
+    }
     const sel = window.getSelection();
     const text = sel ? sel.toString() : '';
     document.execCommand('insertHTML', false, `<code>${escapeHtml(text || 'código')}</code>`);
@@ -2061,15 +2429,15 @@ function bindEvents() {
   // Export & delete in properties
   els.btnPropExportMd.addEventListener('click', () => {
     const note = getActiveNote();
-    if (note) exportNotes([note], 'markdown', true);
+    if (note) exportNotesSafe([note], 'markdown', true);
   });
   els.btnPropExportJson.addEventListener('click', () => {
     const note = getActiveNote();
-    if (note) exportNotes([note], 'json', true);
+    if (note) exportNotesSafe([note], 'json', true);
   });
   els.btnPropExportTxt.addEventListener('click', () => {
     const note = getActiveNote();
-    if (note) exportNotes([note], 'txt', true);
+    if (note) exportNotesSafe([note], 'txt', true);
   });
   els.btnPropDeleteNote.addEventListener('click', () => handleDeleteNoteAction(getActiveNote()));
 
@@ -2102,6 +2470,9 @@ function bindEvents() {
       updateAuthUI();
       state.activeNoteId = null;
       state.openTabs = [];
+      // Las claves derivadas y textos planos no deben cruzar cuentas/modos.
+      state.noteSecrets.clear();
+      state.unlockedNoteIds.clear();
       await loadAllData();
       toast('Sesión iniciada correctamente', 'success');
     } catch (err) {
@@ -2115,9 +2486,9 @@ function bindEvents() {
   els.settingsDialog.querySelectorAll('[data-set-theme]').forEach((btn) => {
     btn.addEventListener('click', () => updatePref({ theme: btn.dataset.setTheme }));
   });
-  els.btnExportAllJson.addEventListener('click', () => exportNotes(state.notes.filter((n) => !n.trashed), 'json'));
-  els.btnExportAllMd.addEventListener('click', () => exportNotes(state.notes.filter((n) => !n.trashed), 'markdown'));
-  els.btnExportAllTxt.addEventListener('click', () => exportNotes(state.notes.filter((n) => !n.trashed), 'txt'));
+  els.btnExportAllJson.addEventListener('click', () => exportNotesSafe(state.notes.filter((n) => !n.trashed), 'json'));
+  els.btnExportAllMd.addEventListener('click', () => exportNotesSafe(state.notes.filter((n) => !n.trashed), 'markdown'));
+  els.btnExportAllTxt.addEventListener('click', () => exportNotesSafe(state.notes.filter((n) => !n.trashed), 'txt'));
   els.btnImportNotes.addEventListener('click', () => els.importNotesInput.click());
   els.importNotesInput.addEventListener('change', async () => {
     const files = els.importNotesInput.files;

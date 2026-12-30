@@ -11,7 +11,8 @@
   <meta name="apple-mobile-web-app-title" content="CrannyNotes" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon-192.svg" />
-  <link rel="apple-touch-icon" href="icons/icon-192.svg" />
+  <link rel="alternate icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -33,8 +34,8 @@
         <div class="nav-expanded-header">
           <button class="brand-btn" id="btnBrandHome" title="CrannyNotes">
             <span class="cranny-logo" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M6 6.5L12 18L18 6.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M16.5 6.64A7 7 0 1 0 16.5 17.36" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
               </svg>
             </span>
             <span class="brand-title">CrannyNotes</span>
@@ -353,6 +354,7 @@
                 <h3>Esta nota está bloqueada</h3>
                 <p>Está protegida con clave. Introdúcela para leer o editar su contenido privado.</p>
                 <button class="accent-solid-btn" id="btnUnlockNote">Desbloquear nota</button>
+                <p class="lock-key-hint">Cifrado AES-GCM 256 con PBKDF2 (150 000 iteraciones) en este navegador. La clave nunca se envía al servidor: si la olvidas, el contenido no se puede recuperar.</p>
               </div>
 
               <!-- Title & Tags & Rich Content -->
@@ -656,8 +658,8 @@
     <div class="dialog-header">
       <div class="dialog-brand">
         <span class="cranny-logo" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path d="M6 6.5L12 18L18 6.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M16.5 6.64A7 7 0 1 0 16.5 17.36" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
           </svg>
         </span>
         <h2 id="authDialogTitle">Iniciar sesión en CrannyNotes</h2>

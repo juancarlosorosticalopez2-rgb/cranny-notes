@@ -56,8 +56,9 @@ app.use((err, _req, res, _next) => {
 });
 
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`CrannyNotes (API + Interfaz PWA) escuchando en http://localhost:${PORT}`);
+  // 0.0.0.0 es obligatorio para que Render/Docker enruten el tráfico público.
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`CrannyNotes (API + Interfaz PWA) escuchando en http://0.0.0.0:${PORT}`);
   });
 }
 

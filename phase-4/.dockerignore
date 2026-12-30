@@ -1,0 +1,27 @@
+# Dependencias: se instalan dentro de la imagen (npm ci) para la plataforma
+# de destino (Alpine/musl). Copiar node_modules del host rompe better-sqlite3.
+**/node_modules/
+
+# Datos locales, base de datos y archivos subidos en desarrollo
+server/data/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+
+# Variables de entorno y logs
+**/.env
+**/.env.local
+**/*.log
+npm-debug.log*
+
+# Control de versiones y archivos del sistema
+.git/
+.gitignore
+.DS_Store
+
+# Artefactos de pruebas / cobertura
+**/coverage/
+
+# Documentación y configuración CI que no necesita la imagen
+.github/
+docs/

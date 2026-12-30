@@ -48,3 +48,33 @@ npm start
 ```
 
 Para despliegue con Docker, Nginx y HTTPS consulta [`phase-4/docs/DEPLOY.md`](./phase-4/docs/DEPLOY.md).
+
+## Cifrado de notas protegidas (clave local)
+
+Además del aislamiento por usuario (JWT), CrannyNotes permite proteger cada nota
+con una clave propia mediante cifrado de extremo a extremo **en el navegador**:
+
+- Algoritmo **AES-GCM 256** con clave derivada por **PBKDF2-SHA256** (150 000
+  iteraciones) y sal aleatoria por nota.
+- La clave y el texto plano **nunca salen del navegador**: el servidor y
+  `localStorage` solo almacenan el sobre
+  `crannyenc:v1:<base64(JSON({v,s,i,d}))>` en `title`/`content`
+  (`title` pasa a `🔒 Nota privada`).
+- El texto plano y la `CryptoKey` viven solo en memoria durante la sesión
+  (mapa `noteSecrets`); al recargar, cerrar sesión o pulsar **Bloquear ahora**
+  la nota vuelve a quedar cifrada.
+- **Cambiar clave** re-cifra la nota con una clave y sal nuevas directamente
+  (menú contextual y paleta de comandos), sin guardar texto plano intermedio.
+- El autoguardado de una nota abierta se vuelve a cifrar con la misma clave;
+  el historial de versiones no guarda texto plano de notas protegidas.
+- La exportación **JSON** conserva siempre los sobres cifrados (copia de
+  seguridad segura e importable); Markdown/TXT exportan el contenido legible
+  solo si la nota está desbloqueada y usan un marcador si sigue bloqueada.
+- La duplicación de una nota protegida crea una copia igualmente cifrada.
+- **Sin recuperación:** si olvidas la clave de una nota, su contenido no se
+  puede recuperar.
+
+La implementación está en
+[`phase-4/client/js/note-crypto.js`](./phase-4/client/js/note-crypto.js) y la
+integración en `phase-4/client/js/app-api.js` (diálogo `#keyDialog` en
+`app.html`).

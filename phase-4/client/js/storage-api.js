@@ -4,6 +4,8 @@
    el backend Express/SQLite (http://localhost:3000/api) al iniciar sesión.
 ========================================================================== */
 
+import { isEncryptedContent } from './note-crypto.js';
+
 const API_BASE =
   typeof window !== 'undefined' &&
   window.location &&
@@ -23,6 +25,14 @@ const STORAGE_KEYS = {
 
 let token = localStorage.getItem(STORAGE_KEYS.token);
 let currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.user), null);
+
+// Higiene: la app minima anterior guardaba la contrasena de la cuenta en
+// texto plano bajo cranny_password; esta version nunca la usa.
+try {
+  localStorage.removeItem('cranny_password');
+} catch {
+  /* almacenamiento no disponible */
+}
 
 function safeJsonParse(raw, fallback) {
   try {
@@ -301,11 +311,26 @@ export function deleteNotebook(id) {
 
 export async function listNotes() {
   if (isAuthenticated()) {
-    const res = await request('/notes?limit=500');
-    const notes = (res.notes || []).map(normalizeNote);
-    return notes;
+    try {
+      const res = await request('/notes?limit=500');
+      return (res.notes || []).map(normalizeNote);
+    } catch (err) {
+      // 401: request() ya limpio el token. Error de red/5xx: el servidor
+      // (p. ej. instancia free de Render dormida) no esta disponible.
+      // La app es local-first: las notas locales siguen funcionando.
+      console.warn('[CrannyNotes] No se pudieron cargar las notas de la API; usando modo local.', err?.message || err);
+      return readLocalNotes();
+    }
   }
   return readLocalNotes();
+}
+
+// ¿Existe una copia de esta nota en localStorage? Las notas creadas por la
+ // via de respaldo ante fallos de API viven solo en local y sus cambios deben
+ // seguir en local aunque exista un token en memoria.
+function hasLocalNoteCopy(id) {
+  const raw = safeJsonParse(localStorage.getItem(STORAGE_KEYS.notes), []);
+  return Array.isArray(raw) && raw.some((n) => n && n.id === id);
 }
 
 export async function createNote(data = {}) {
@@ -319,32 +344,39 @@ export async function createNote(data = {}) {
   };
 
   if (isAuthenticated()) {
-    // Backend validation requires a non-empty title
-    const apiTitle = payload.title || 'Nota sin título';
-    const res = await request('/notes', {
-      method: 'POST',
-      body: JSON.stringify({
-        ...payload,
-        title: apiTitle,
-        pinned: Boolean(data.pinned),
-        locked: Boolean(data.locked),
-        readonly: Boolean(data.readonly),
-        localOnly: Boolean(data.localOnly),
-        trashed: false,
-        notebookId: data.notebookId || '',
-      }),
-    });
-    const note = normalizeNote(res.note);
-    setNoteMeta(note.id, {
-      pinned: note.pinned,
-      locked: note.locked,
-      readonly: note.readonly,
-      localOnly: note.localOnly,
-      trashed: note.trashed,
-      notebookId: note.notebookId,
-      history: [{ timestamp: now, title: note.title, content: note.content }],
-    });
-    return note;
+    try {
+      // Backend validation requires a non-empty title
+      const apiTitle = payload.title || 'Nota sin título';
+      const res = await request('/notes', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...payload,
+          title: apiTitle,
+          pinned: Boolean(data.pinned),
+          locked: Boolean(data.locked),
+          readonly: Boolean(data.readonly),
+          localOnly: Boolean(data.localOnly),
+          trashed: false,
+          notebookId: data.notebookId || '',
+        }),
+      });
+      const note = normalizeNote(res.note);
+      setNoteMeta(note.id, {
+        pinned: note.pinned,
+        locked: note.locked,
+        readonly: note.readonly,
+        localOnly: note.localOnly,
+        trashed: note.trashed,
+        notebookId: note.notebookId,
+        history: [{ timestamp: now, title: note.title, content: note.content }],
+      });
+      return note;
+    } catch (err) {
+      // 401: request() ya limpio el token. Red/5xx/arranque en frio: el
+      // servidor no responde. No bloqueamos al usuario: la nota se crea en
+      // localStorage y sus autoguardados seguiran en local (hasLocalNoteCopy).
+      console.warn('[CrannyNotes] createNote API no disponible; guardando en local.', err?.message || err);
+    }
   }
 
   const notes = readLocalNotes();
@@ -384,7 +416,7 @@ export async function updateNote(id, changes) {
     setNoteMeta(id, metaPatch);
   }
 
-  if (isAuthenticated()) {
+  if (isAuthenticated() && !hasLocalNoteCopy(id)) {
     const body = {
       title: (changes.title !== undefined ? changes.title : 'Nota sin título').trim() || 'Nota sin título',
       content: changes.content !== undefined ? changes.content : '',
@@ -421,9 +453,14 @@ export async function updateNote(id, changes) {
 
 export async function deleteNotePermanent(id) {
   deleteNoteMeta(id);
-  if (isAuthenticated()) {
-    await request(`/notes/${id}`, { method: 'DELETE' });
-    return;
+  if (isAuthenticated() && !hasLocalNoteCopy(id)) {
+    try {
+      await request(`/notes/${id}`, { method: 'DELETE' });
+      return;
+    } catch (err) {
+      // Si el token expiro (401 ya limpio la sesion), se borra en local.
+      if (isAuthenticated()) throw err;
+    }
   }
   const notes = readLocalNotes().filter((n) => n.id !== id);
   writeLocalNotes(notes);
@@ -435,8 +472,14 @@ export async function deleteNotePermanent(id) {
 
 export async function listTags() {
   if (isAuthenticated()) {
-    const res = await request('/tags');
-    return res.tags || [];
+    try {
+      const res = await request('/tags');
+      return res.tags || [];
+    } catch (err) {
+      console.warn('[CrannyNotes] No se pudieron cargar las etiquetas de la API; usando modo local.', err?.message || err);
+      ensureLocalSeed();
+      return safeJsonParse(localStorage.getItem(STORAGE_KEYS.tags), []);
+    }
   }
   ensureLocalSeed();
   return safeJsonParse(localStorage.getItem(STORAGE_KEYS.tags), []);
@@ -739,15 +782,22 @@ export async function importNoteFiles(fileList) {
             tagIds.push(tagObj.id);
           }
         }
-        const content = typeof item.content === 'string'
-          ? (/<[a-z][\s\S]*>/i.test(item.content) ? item.content : plainTextToHtml(item.content))
-          : '';
+        const rawContent = typeof item.content === 'string' ? item.content : '';
+        // Los sobres cifrados se conservan tal cual: convertirlos a HTML
+        // romperia el formato crannyenc:v1 y la nota no podria desbloquearse.
+        const encrypted = isEncryptedContent(rawContent);
+        const content = encrypted
+          ? rawContent
+          : rawContent
+            ? (/<[a-z][\s\S]*>/i.test(rawContent) ? rawContent : plainTextToHtml(rawContent))
+            : '';
         await createNote({
           title: item.title || baseTitle,
           content,
           favorite: Boolean(item.favorite),
           archived: Boolean(item.archived),
           pinned: Boolean(item.pinned),
+          locked: encrypted || Boolean(item.locked),
           tags: resolvedTags,
           tagIds,
         });
