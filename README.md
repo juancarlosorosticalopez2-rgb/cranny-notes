@@ -92,3 +92,4 @@ Si tienes problemas con el despliegue en Render, verifica:
 1. Que el `buildCommand` sea `cd backend && npm install`
 2. Que el `startCommand` sea `cd backend && npm start`
 3. Que la variable `JWT_SECRET` esté configurada
+# cranny-notes
